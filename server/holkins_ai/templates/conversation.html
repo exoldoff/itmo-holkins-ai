@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Переписка — Holkins AI</title><link rel="stylesheet" href="/styles.css"></head>
+<body class="assistant-admin"><main class="wrap">
+  <a href="/assistant-admin/">← Журнал</a><h1>Диалог {{ sid|string|truncate(8, true, '') }}</h1>
+  <h2>Описание задачи</h2><p class="assistant-prewrap">{{ detail.description or 'Не сформировано' }}</p>
+  {% if detail.submitted %}<section><h2>Подтверждённая заявка</h2><p class="assistant-prewrap">{{ detail.submitted.description }}</p><p>{{ detail.submitted.name }} · {{ detail.submitted.contact_type }}: {{ detail.submitted.contact }}</p><p>Доставка: {{ detail.delivery.status }} · Попыток: {{ detail.delivery.attempts }}{% if detail.delivery.error_code %} · {{ detail.delivery.error_code }}{% endif %}</p>{% if detail.delivery.status == 'unknown' %}<p>Результат отправки неизвестен. Проверьте Telegram по номеру заявки перед ручным повтором через служебную команду.</p>{% endif %}</section>{% endif %}
+  <h2>Переписка</h2><ol class="assistant-archive-messages">{% for message in detail.messages %}<li><strong>{{ 'Посетитель' if message.role == 'user' else 'Holkins AI' }}</strong><p class="assistant-prewrap">{{ message.text }}</p></li>{% endfor %}</ol>
+  <h2>Обращения к модели</h2><div class="assistant-table-scroll"><table><thead><tr><th>Время</th><th>Статус</th><th>Токены вход/выход</th><th>Стоимость или резерв</th><th>Ошибка</th><th>Модель · справочник</th></tr></thead><tbody>{% for call in detail.calls %}<tr><td>{{ call.created_at|date }}</td><td>{{ call.status }}</td><td>{{ call.prompt_tokens if call.prompt_tokens is not none else '—' }} / {{ call.completion_tokens if call.completion_tokens is not none else '—' }}</td><td>{{ (call.billed_micros if call.billed_micros is not none else call.reserved_micros)|money }}</td><td>{{ call.error_code or '—' }}</td><td>{{ call.model }} · {{ call.knowledge_version }}</td></tr>{% else %}<tr><td colspan="6">Вызовов не было.</td></tr>{% endfor %}</tbody></table></div>
+  <h2>Трассировка ответов</h2>
+  <p>Запросы и ответы зашифрованы в БД и удаляются вместе с перепиской. Это журнал выполнения, а не доказательство качества ответа.</p>
+  {% for call in detail.calls %}
+  <details>
+    <summary>{{ call.created_at|date }} · {{ call.model }} · {{ call.latency_ms if call.latency_ms is not none else '—' }} мс · {{ call.validation_error or call.error_code or ('ответ прошёл проверку' if call.response else 'нет ответа') }}</summary>
+    <p>Инструкции: {{ call.prompt_version }} · Провайдер: {{ call.provider or 'не указан' }} · ID: {{ call.provider_request_id or 'не указан' }}</p>
+    {% if call.request %}<p class="assistant-prewrap">{{ call.request|tojson(indent=2) }}</p>{% endif %}
+    {% if call.response %}<p class="assistant-prewrap">{{ call.response }}</p>{% endif %}
+  </details>
+  {% endfor %}
+</main></body></html>
